@@ -1,41 +1,68 @@
 import { prisma } from "../config/database.js";
 import { EventDto, UpdateEventDto } from "../dtos/events.dto.js";
 
-// Read all events from the database
-export const getAllEvents = async () => {
-    const events = await prisma.event_type.findMany();
+export const getAllEvents = async (hostId: number) => {
+    const events = await prisma.event_type.findMany({
+        where: { hostId },
+        orderBy: { createdAt: "desc" },
+    });
     return events;
 };
 
-// Read a specific event by its ID from the database
-export const getEventById = async (id: number) => {
+export const getEventById = async (id: number, hostId: number) => {
     const event = await prisma.event_type.findUnique({
-        where: { id },
+        where: { id, hostId },
     });
     return event;
-}
+};
 
-// Create a new event in the database
-export const createEvent = async (eventData: EventDto) => {
+export const createEvent = async (hostId: number, eventData: EventDto & { slug: string }) => {
     const event = await prisma.event_type.create({
-        data: eventData,
+        data: {
+            hostId,
+            title: eventData.title,
+            description: eventData.description,
+            durationMinutes: eventData.durationMinutes,
+            isActive: eventData.isActive,
+            locationType: eventData.locationType,
+            locationValue: eventData.locationValue,
+            bufferTimeBeforeMinutes: eventData.bufferBeforeMinutes,
+            bufferTimeAfterMinutes: eventData.bufferAfterMinutes,
+            slug: eventData.slug,
+        },
     });
     return event;
-} 
+};
 
-// Update an existing event in the database
-export const updateEvent = async (id: number, eventData: UpdateEventDto) => {
+export const updateEvent = async (id: number, hostId: number, eventData: UpdateEventDto) => {
+    const {
+        bufferBeforeMinutes,
+        bufferAfterMinutes,
+        ...data
+    } = eventData;
+
     const event = await prisma.event_type.update({
-        where: { id },
-        data: eventData,
+        where: { id, hostId },
+        data: {
+            ...data,
+            ...(bufferBeforeMinutes !== undefined && { bufferTimeBeforeMinutes: bufferBeforeMinutes }),
+            ...(bufferAfterMinutes !== undefined && { bufferTimeAfterMinutes: bufferAfterMinutes }),
+        },
     });
     return event;
-}
+};
 
-// Delete an event from the database by its ID
-export const deleteEventById = async (id: number) => {
+export const deleteEventById = async (id: number, hostId: number) => {
     const event = await prisma.event_type.delete({
-        where: { id },
+        where: { id, hostId },
     });
     return event;
-}
+};
+
+export const slugExistsForHost = async (hostId: number, slug: string) => {
+    const event = await prisma.event_type.findFirst({
+        where: { hostId, slug },
+        select: { id: true },
+    });
+    return event !== null;
+};
