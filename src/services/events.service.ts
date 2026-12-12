@@ -37,6 +37,7 @@ export const createEventService = async (hostId: number, eventData: EventDto) =>
     return event;
 }
 
+
 export const updateEventService = async (id: number, hostId: number, eventData: UpdateEventDto) => {
     const event = await getEventById(id, hostId);
     if (!event) {
